@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pattern Recognition - Lecture 4: Clustering</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3a0ca3;
+            --accent: #7209b7;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --success: #4cc9f0;
+            --danger: #f72585;
+            --warning: #f8961e;
+            --info: #4895ef;
+            --radius: 12px;
+            --shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            --transition: all 0.3s ease;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: var(--dark);
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1300px;
+            margin: 0 auto;
+        }
+
+        /* Header Styles */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 25px 40px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+            position: relative;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .logo-section {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        .logo {
+            background: linear-gradient(135deg, var(--accent), var(--primary));
+            color: white;
+            font-weight: 700;
+            font-size: 26px;
+            padding: 18px 30px;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: var(--shadow);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .logo::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            transition: var(--transition);
+        }
+
+        .logo:hover::before {
+            left: 100%;
+        }
+
+        .logo:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+
+        .logo i {
+            font-size: 28px;
+        }
+
+        .follow-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            background: rgba(67, 97, 238, 0.1);
+            padding: 12px 20px;
+            border-radius: 50px;
+            border: 2px dashed var(--primary);
+        }
+
+        .follow-text {
+            font-weight: 600;
+            color: var(--primary);
+            font-size: 18px;
+        }
+
+        .arrow {
+            font-size: 32px;
+            animation: bounce 2s infinite;
+            color: var(--accent);
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% {
+                transform: translateX(0);
+            }
+            40% {
+                transform: translateX(-10px);
+            }
+            60% {
+                transform: translateX(-5px);
+            }
+        }
+
+        .header-title {
+            text-align: center;
+            flex-grow: 1;
+        }
+
+        .header-title h1 {
+            color: var(--secondary);
+            font-size: 32px;
+            margin-bottom: 5px;
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-title p {
+            color: var(--dark);
+            font-size: 16px;
+            opacity: 0.8;
+        }
+
+        /* Content Styles */
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 30px;
+        }
+
+        .summary, .quiz-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--radius);
+            padding: 35px;
+            box-shadow: var(--shadow);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .section-title {
+            color: var(--secondary);
+            border-bottom: 3px solid var(--primary);
+            padding-bottom: 15px;
+            margin-bottom: 25px;
+            font-size: 26px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title i {
+            color: var(--accent);
+        }
+
+        /* Summary Styles */
+        .summary-points {
+            list-style-type: none;
+        }
+
+        .summary-points li {
+            padding: 15px 0;
+            border-bottom: 1px dashed #e0e0e0;
+            display: flex;
+            align-items: flex-start;
+            transition: var(--transition);
+        }
+
+        .summary-points li:hover {
+            background: rgba(67, 97, 238, 0.05);
+            padding-left: 10px;
+            border-radius: 8px;
+        }
+
+        .summary-points li:last-child {
+            border-bottom: none;
+        }
+
+        .point-icon {
+            color: var(--primary);
+            margin-right: 15px;
+            font-weight: bold;
+            background: rgba(67, 97, 238, 0.1);
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        /* K-Means Visualization */
+        .kmeans-visualization {
+            background: white;
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            margin: 20px 0;
+        }
+
+        .kmeans-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .kmeans-step {
+            padding: 15px;
+            background: rgba(67, 97, 238, 0.05);
+            border-radius: var(--radius);
+            border-left: 4px solid var(--primary);
+        }
+
+        .kmeans-step h4 {
+            color: var(--secondary);
+            margin-bottom: 8px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* Quiz Styles */
+        .quiz-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 25px;
+            background: linear-gradient(to right, rgba(67, 97, 238, 0.1), rgba(114, 9, 183, 0.1));
+            padding: 15px 20px;
+            border-radius: var(--radius);
+        }
+
+        .score {
+            background: var(--success);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 50px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 5px 15px rgba(76, 201, 240, 0.3);
+        }
+
+        .question-counter {
+            font-weight: 600;
+            color: var(--secondary);
+            background: white;
+            padding: 8px 15px;
+            border-radius: 50px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.1);
+        }
+
+        .question {
+            font-size: 20px;
+            margin-bottom: 25px;
+            line-height: 1.6;
+            background: white;
+            padding: 20px;
+            border-radius: var(--radius);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            border-left: 5px solid var(--primary);
+        }
+
+        .options {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .option {
+            padding: 18px 20px;
+            background: white;
+            border: 2px solid #e9ecef;
+            border-radius: var(--radius);
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            box-shadow: 0 3px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .option:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            border-color: var(--info);
+        }
+
+        .option.selected {
+            border-color: var(--primary);
+            background: rgba(67, 97, 238, 0.05);
+        }
+
+        .option.correct {
+            border-color: var(--success);
+            background: rgba(76, 201, 240, 0.1);
+        }
+
+        .option.incorrect {
+            border-color: var(--danger);
+            background: rgba(247, 37, 133, 0.05);
+        }
+
+        .option-number {
+            background: #e9ecef;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            transition: var(--transition);
+        }
+
+        .option.selected .option-number {
+            background: var(--primary);
+            color: white;
+        }
+
+        .option.correct .option-number {
+            background: var(--success);
+            color: white;
+        }
+
+        .option.incorrect .option-number {
+            background: var(--danger);
+            color: white;
+        }
+
+        .quiz-controls {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+        }
+
+        button {
+            padding: 14px 30px;
+            border: none;
+            border-radius: 50px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 16px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        #prev-btn {
+            background: var(--dark);
+            color: white;
+        }
+
+        #next-btn {
+            background: var(--primary);
+            color: white;
+        }
+
+        #submit-btn {
+            background: var(--accent);
+            color: white;
+        }
+
+        button:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+        }
+
+        button:disabled {
+            background: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .feedback {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: var(--radius);
+            font-weight: 600;
+            display: none;
+            align-items: flex-start;
+            gap: 15px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+        }
+
+        .feedback.correct {
+            background: rgba(76, 201, 240, 0.1);
+            color: #1a759f;
+            border: 1px solid var(--success);
+        }
+
+        .feedback.incorrect {
+            background: rgba(247, 37, 133, 0.05);
+            color: #b5179e;
+            border: 1px solid var(--danger);
+        }
+
+        .feedback i {
+            font-size: 24px;
+            margin-top: 2px;
+        }
+
+        /* Results Styles */
+        .results-container {
+            text-align: center;
+            padding: 40px 30px;
+        }
+
+        .results-title {
+            color: var(--secondary);
+            margin-bottom: 20px;
+            font-size: 32px;
+        }
+
+        .results-score {
+            font-size: 80px;
+            font-weight: bold;
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin: 20px 0;
+            text-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .results-message {
+            font-size: 24px;
+            margin-bottom: 30px;
+            color: var(--dark);
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            line-height: 1.5;
+        }
+
+        .results-details {
+            background: white;
+            padding: 25px;
+            border-radius: var(--radius);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.05);
+            margin: 30px 0;
+            text-align: left;
+        }
+
+        .results-details h3 {
+            color: var(--secondary);
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        #restart-btn {
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            color: white;
+            font-size: 18px;
+            padding: 16px 45px;
+            margin: 0 auto;
+        }
+
+        /* Progress Bar */
+        .progress-container {
+            width: 100%;
+            background: #e9ecef;
+            border-radius: 50px;
+            margin: 20px 0;
+            height: 10px;
+            overflow: hidden;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(to right, var(--primary), var(--accent));
+            border-radius: 50px;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1100px) {
+            .content {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header {
+                flex-direction: column;
+                gap: 20px;
+                text-align: center;
+                padding: 20px;
+            }
+
+            .logo-section {
+                flex-direction: column;
+            }
+
+            .header-title {
+                order: -1;
+            }
+
+            .header-title h1 {
+                font-size: 26px;
+            }
+
+            .quiz-controls {
+                flex-direction: column;
+                gap: 15px;
+            }
+
+            button {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .question {
+                font-size: 18px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <div class="logo-section">
+                <div class="follow-container">
+                    <div class="follow-text">Follow me</div>
+                    <div class="arrow">➔</div>
+                </div>
+                <div class="logo" id="logo">
+                    <i class="fas fa-graduation-cap"></i>
+                    Ebrahim Elghazaly
+                </div>
+            </div>
+            <div class="header-title">
+                <h1>Pattern Recognition - Lecture 4: Clustering</h1>
+                <p>K-Means Algorithm & Clustering Techniques</p>
+            </div>
+        </header>
+        
+        <div class="content">
+            <div class="summary">
+                <h2 class="section-title"><i class="fas fa-book-open"></i> Lecture 4 Summary</h2>
+                <ul class="summary-points">
+                    <li><span class="point-icon">1</span> Clustering is an unsupervised learning technique that divides data points into groups (clusters) based on similarity.</li>
+                    <li><span class="point-icon">2</span> The main goal is that data points in the same cluster are more similar to each other than to those in other clusters.</li>
+                    <li><span class="point-icon">3</span> K-Means is one of the most popular clustering algorithms that partitions data into K clusters.</li>
+                    <li><span class="point-icon">4</span> The K-Means algorithm works by: 1) Initializing centroids, 2) Assigning points to closest centroids, 3) Updating centroids, 4) Repeating until convergence.</li>
+                    <li><span class="point-icon">5</span> The algorithm minimizes the sum of squared distances between points and their cluster centroids.</li>
+                    <li><span class="point-icon">6</span> Key challenges in clustering include determining similarity measures and choosing the number of clusters.</li>
+                    <li><span class="point-icon">7</span> Clustering is used in various applications like image segmentation, customer segmentation, and pattern recognition.</li>
+                </ul>
+
+                <div class="kmeans-visualization">
+                    <h3 class="section-title"><i class="fas fa-sitemap"></i> K-Means Algorithm Steps</h3>
+                    <div class="kmeans-steps">
+                        <div class="kmeans-step">
+                            <h4><i class="fas fa-play-circle"></i> Step 1: Initialize Centroids</h4>
+                            <p>Randomly select K data points as initial cluster centers (centroids).</p>
+                        </div>
+                        <div class="kmeans-step">
+                            <h4><i class="fas fa-arrows-alt-h"></i> Step 2: Assign Points to Clusters</h4>
+                            <p>Calculate distance between each point and all centroids, assign each point to the closest centroid.</p>
+                        </div>
+                        <div class="kmeans-step">
+                            <h4><i class="fas fa-sync-alt"></i> Step 3: Update Centroids</h4>
+                            <p>Recalculate centroids as the mean of all points in each cluster.</p>
+                        </div>
+                        <div class="kmeans-step">
+                            <h4><i class="fas fa-redo"></i> Step 4: Repeat Until Convergence</h4>
+                            <p>Repeat steps 2-3 until no points change clusters or maximum iterations reached.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="quiz-container">
+                <div class="quiz-header">
+                    <h2 class="section-title"><i class="fas fa-tasks"></i> Clustering & K-Means Quiz</h2>
+                    <div class="score"><i class="fas fa-star"></i> Score: <span id="score-value">0</span>/20</div>
+                </div>
+                
+                <div class="question-counter">Question <span id="current-question">1</span> of 20</div>
+                
+                <div class="progress-container">
+                    <div class="progress-bar" id="progress-bar"></div>
+                </div>
+                
+                <div id="question-container">
+                    <div class="question" id="question-text"></div>
+                    <div class="options" id="options-container"></div>
+                    
+                    <div class="quiz-controls">
+                        <button id="prev-btn"><i class="fas fa-arrow-left"></i> Previous</button>
+                        <button id="next-btn">Next <i class="fas fa-arrow-right"></i></button>
+                        <button id="submit-btn"><i class="fas fa-paper-plane"></i> Submit Quiz</button>
+                    </div>
+                    
+                    <div class="feedback" id="feedback"></div>
+                </div>
+                
+                <div id="results-container" class="results-container" style="display: none;">
+                    <h2 class="results-title">Quiz Completed!</h2>
+                    <div class="results-score" id="final-score">0/20</div>
+                    <div class="results-message" id="results-message"></div>
+                    
+                    <div class="results-details">
+                        <h3><i class="fas fa-chart-bar"></i> Performance Summary</h3>
+                        <p id="performance-details"></p>
+                    </div>
+                    
+                    <button id="restart-btn"><i class="fas fa-redo"></i> Restart Quiz</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Quiz questions and answers
+        const questions = [
+            {
+                question: "What is clustering in pattern recognition?",
+                options: [
+                    "A supervised learning technique",
+                    "Dividing data points into groups based on similarity",
+                    "Classifying data using labeled examples",
+                    "Reducing the dimensionality of data"
+                ],
+                correct: 1,
+                explanation: "Clustering is an unsupervised learning technique that divides data points into groups (clusters) where points in the same cluster are more similar to each other."
+            },
+            {
+                question: "Which type of learning is clustering considered?",
+                options: [
+                    "Supervised learning",
+                    "Reinforcement learning",
+                    "Semi-supervised learning",
+                    "Unsupervised learning"
+                ],
+                correct: 3,
+                explanation: "Clustering is a type of unsupervised learning because it works with unlabeled data and discovers natural groupings."
+            },
+            {
+                question: "What is the main objective of K-Means clustering?",
+                options: [
+                    "To maximize the distance between clusters",
+                    "To minimize the sum of squared distances between points and their cluster centroids",
+                    "To create clusters of equal size",
+                    "To ensure all clusters have the same shape"
+                ],
+                correct: 1,
+                explanation: "K-Means aims to minimize the sum of squared distances between data points and their assigned cluster centroids."
+            },
+            {
+                question: "In K-Means clustering, what does 'K' represent?",
+                options: [
+                    "The number of features",
+                    "The number of data points",
+                    "The number of clusters",
+                    "The number of iterations"
+                ],
+                correct: 2,
+                explanation: "In K-Means, 'K' represents the number of clusters that the algorithm will partition the data into."
+            },
+            {
+                question: "What is the first step in the K-Means algorithm?",
+                options: [
+                    "Calculate the distance between all points",
+                    "Assign points to the nearest centroid",
+                    "Initialize K centroids randomly",
+                    "Update the centroid positions"
+                ],
+                correct: 2,
+                explanation: "The first step in K-Means is to initialize K centroids, typically by randomly selecting K data points."
+            },
+            {
+                question: "How are centroids updated in the K-Means algorithm?",
+                options: [
+                    "By selecting the point farthest from all other centroids",
+                    "By calculating the mean of all points in the cluster",
+                    "By choosing a random point in the cluster",
+                    "By averaging the two closest points in the cluster"
+                ],
+                correct: 1,
+                explanation: "Centroids are updated by calculating the mean (average) of all data points assigned to that cluster."
+            },
+            {
+                question: "When does the K-Means algorithm stop?",
+                options: [
+                    "After a fixed number of iterations",
+                    "When no points change clusters between iterations",
+                    "When the sum of squared distances stops decreasing significantly",
+                    "All of the above"
+                ],
+                correct: 3,
+                explanation: "K-Means can stop when no points change clusters, after a maximum number of iterations, or when the objective function stops improving significantly."
+            },
+            {
+                question: "What is a major challenge in K-Means clustering?",
+                options: [
+                    "Determining the optimal value of K",
+                    "Handling categorical data",
+                    "Dealing with missing values",
+                    "All of the above"
+                ],
+                correct: 3,
+                explanation: "K-Means faces challenges like choosing the right K, handling different data types, and sensitivity to initial centroid positions."
+            },
+            {
+                question: "Which distance metric is commonly used in K-Means?",
+                options: [
+                    "Manhattan distance",
+                    "Euclidean distance",
+                    "Cosine similarity",
+                    "All of the above"
+                ],
+                correct: 1,
+                explanation: "Euclidean distance is most commonly used in K-Means, though other distance metrics can be used depending on the data."
+            },
+            {
+                question: "What is the effect of choosing a large K value in K-Means?",
+                options: [
+                    "Faster convergence",
+                    "More generalized clusters",
+                    "Potential overfitting with too many small clusters",
+                    "More stable results"
+                ],
+                correct: 2,
+                explanation: "Choosing too large a K can lead to overfitting, where the algorithm creates many small, specific clusters that may not represent meaningful patterns."
+            },
+            {
+                question: "In the medicine example from the lecture, how were the initial centroids chosen?",
+                options: [
+                    "Using Medicine A and Medicine C",
+                    "Randomly from all medicines",
+                    "Using Medicine A and Medicine B",
+                    "Using the two medicines farthest apart"
+                ],
+                correct: 2,
+                explanation: "In the lecture example, Medicine A (1,1) and Medicine B (2,1) were used as the initial centroids."
+            },
+            {
+                question: "What calculation was used to determine cluster assignment in the medicine example?",
+                options: [
+                    "Manhattan distance",
+                    "Cosine similarity",
+                    "Euclidean distance",
+                    "Pearson correlation"
+                ],
+                correct: 2,
+                explanation: "Euclidean distance was used to calculate the distance between each medicine and the centroids."
+            },
+            {
+                question: "In K-Means, what happens if a cluster becomes empty?",
+                options: [
+                    "The algorithm stops",
+                    "A new centroid is randomly initialized",
+                    "The centroid remains unchanged",
+                    "Points are reassigned to other clusters"
+                ],
+                correct: 1,
+                explanation: "If a cluster becomes empty, a common approach is to reinitialize its centroid, often by selecting a random data point."
+            },
+            {
+                question: "Which of the following is NOT a clustering algorithm?",
+                options: [
+                    "K-Means",
+                    "DBSCAN",
+                    "Hierarchical Clustering",
+                    "K-Nearest Neighbors"
+                ],
+                correct: 3,
+                explanation: "K-Nearest Neighbors is a classification algorithm, not a clustering algorithm."
+            },
+            {
+                question: "What is a key advantage of K-Means clustering?",
+                options: [
+                    "It always finds the global optimum",
+                    "It works well with any data distribution",
+                    "It's simple and computationally efficient",
+                    "It automatically determines the number of clusters"
+                ],
+                correct: 2,
+                explanation: "K-Means is popular because it's relatively simple to implement and computationally efficient for large datasets."
+            },
+            {
+                question: "What is a limitation of K-Means clustering?",
+                options: [
+                    "It requires labeled data",
+                    "It's sensitive to initial centroid positions",
+                    "It only works with numerical data",
+                    "Both B and C"
+                ],
+                correct: 3,
+                explanation: "K-Means is sensitive to initial centroid positions and typically works best with numerical data where distance metrics make sense."
+            },
+            {
+                question: "In the medicine example, how many iterations were needed for convergence?",
+                options: [
+                    "1",
+                    "2",
+                    "3",
+                    "4"
+                ],
+                correct: 1,
+                explanation: "The medicine example converged after 2 iterations, when the cluster assignments stopped changing."
+            },
+            {
+                question: "What does the sum of squared distances measure in K-Means?",
+                options: [
+                    "The compactness of clusters",
+                    "The separation between clusters",
+                    "The quality of the clustering",
+                    "Both A and C"
+                ],
+                correct: 3,
+                explanation: "The sum of squared distances measures both cluster compactness (how close points are to their centroids) and is used as an objective function to evaluate clustering quality."
+            },
+            {
+                question: "Which technique can help determine the optimal K value?",
+                options: [
+                    "The elbow method",
+                    "Cross-validation",
+                    "Silhouette analysis",
+                    "All of the above"
+                ],
+                correct: 3,
+                explanation: "The elbow method, silhouette analysis, and other techniques can help determine an appropriate K value for K-Means."
+            },
+            {
+                question: "In clustering, what does 'similarity' refer to?",
+                options: [
+                    "How close data points are in the feature space",
+                    "How similar data points are in terms of labels",
+                    "How data points relate to the target variable",
+                    "The correlation between features"
+                ],
+                correct: 0,
+                explanation: "In clustering, similarity typically refers to how close data points are to each other in the feature space, often measured by distance metrics."
+            }
+        ];
+
+        // Quiz state variables
+        let currentQuestion = 0;
+        let score = 0;
+        let userAnswers = new Array(questions.length).fill(null);
+        let quizCompleted = false;
+
+        // DOM elements
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const prevBtn = document.getElementById('prev-btn');
+        const nextBtn = document.getElementById('next-btn');
+        const submitBtn = document.getElementById('submit-btn');
+        const scoreValue = document.getElementById('score-value');
+        const currentQuestionElement = document.getElementById('current-question');
+        const progressBar = document.getElementById('progress-bar');
+        const feedback = document.getElementById('feedback');
+        const questionContainer = document.getElementById('question-container');
+        const resultsContainer = document.getElementById('results-container');
+        const finalScore = document.getElementById('final-score');
+        const resultsMessage = document.getElementById('results-message');
+        const performanceDetails = document.getElementById('performance-details');
+        const restartBtn = document.getElementById('restart-btn');
+        const logo = document.getElementById('logo');
+
+        // Initialize the quiz
+        function initQuiz() {
+            showQuestion();
+            updateNavigationButtons();
+            updateProgressBar();
+            
+            // Add event listeners
+            prevBtn.addEventListener('click', goToPreviousQuestion);
+            nextBtn.addEventListener('click', goToNextQuestion);
+            submitBtn.addEventListener('click', submitQuiz);
+            restartBtn.addEventListener('click', restartQuiz);
+            logo.addEventListener('click', () => {
+                window.open('https://youtube.com/@ebrahim..elghazaly?si=T03mnrIaRxtri7Iu', '_blank');
+            });
+        }
+
+        // Display current question
+        function showQuestion() {
+            const question = questions[currentQuestion];
+            questionText.textContent = question.question;
+            currentQuestionElement.textContent = currentQuestion + 1;
+            
+            optionsContainer.innerHTML = '';
+            question.options.forEach((option, index) => {
+                const optionElement = document.createElement('div');
+                optionElement.classList.add('option');
+                if (userAnswers[currentQuestion] === index) {
+                    optionElement.classList.add('selected');
+                }
+                
+                const optionNumber = document.createElement('div');
+                optionNumber.classList.add('option-number');
+                optionNumber.textContent = String.fromCharCode(65 + index); // A, B, C, D
+                
+                const optionText = document.createElement('div');
+                optionText.textContent = option;
+                
+                optionElement.appendChild(optionNumber);
+                optionElement.appendChild(optionText);
+                optionElement.addEventListener('click', () => selectOption(index));
+                optionsContainer.appendChild(optionElement);
+            });
+            
+            feedback.style.display = 'none';
+        }
+
+        // Select an option
+        function selectOption(optionIndex) {
+            userAnswers[currentQuestion] = optionIndex;
+            showQuestion();
+            
+            // If this is a revisit to a previously answered question, show feedback
+            if (userAnswers[currentQuestion] !== null && !quizCompleted) {
+                checkAnswer(false);
+            }
+        }
+
+        // Check the answer and provide feedback
+        function checkAnswer(showFeedback = true) {
+            const question = questions[currentQuestion];
+            const options = document.querySelectorAll('.option');
+            
+            options.forEach((option, index) => {
+                option.classList.remove('correct', 'incorrect');
+                if (index === question.correct) {
+                    option.classList.add('correct');
+                } else if (index === userAnswers[currentQuestion] && index !== question.correct) {
+                    option.classList.add('incorrect');
+                }
+            });
+            
+            if (showFeedback) {
+                const isCorrect = userAnswers[currentQuestion] === question.correct;
+                feedback.innerHTML = isCorrect 
+                    ? `<i class="fas fa-check-circle" style="color: #4cc9f0;"></i> <div>Correct! ${question.explanation}</div>`
+                    : `<i class="fas fa-times-circle" style="color: #f72585;"></i> <div>Incorrect. ${question.explanation}</div>`;
+                feedback.className = isCorrect ? 'feedback correct' : 'feedback incorrect';
+                feedback.style.display = 'flex';
+            }
+        }
+
+        // Update navigation buttons state
+        function updateNavigationButtons() {
+            prevBtn.disabled = currentQuestion === 0;
+            
+            if (currentQuestion === questions.length - 1) {
+                nextBtn.style.display = 'none';
+                submitBtn.style.display = 'flex';
+            } else {
+                nextBtn.style.display = 'flex';
+                submitBtn.style.display = 'none';
+            }
+        }
+
+        // Update progress bar
+        function updateProgressBar() {
+            const progress = ((currentQuestion + 1) / questions.length) * 100;
+            progressBar.style.width = `${progress}%`;
+        }
+
+        // Go to previous question
+        function goToPreviousQuestion() {
+            if (currentQuestion > 0) {
+                currentQuestion--;
+                showQuestion();
+                updateNavigationButtons();
+                updateProgressBar();
+            }
+        }
+
+        // Go to next question
+        function goToNextQuestion() {
+            if (currentQuestion < questions.length - 1) {
+                currentQuestion++;
+                showQuestion();
+                updateNavigationButtons();
+                updateProgressBar();
+            }
+        }
+
+        // Submit the quiz
+        function submitQuiz() {
+            quizCompleted = true;
+            calculateScore();
+            showResults();
+        }
+
+        // Calculate final score
+        function calculateScore() {
+            score = 0;
+            questions.forEach((question, index) => {
+                if (userAnswers[index] === question.correct) {
+                    score++;
+                }
+            });
+            scoreValue.textContent = score;
+        }
+
+        // Show results
+        function showResults() {
+            questionContainer.style.display = 'none';
+            resultsContainer.style.display = 'block';
+            finalScore.textContent = `${score}/${questions.length}`;
+            
+            let message = "";
+            let details = "";
+            if (score >= 18) {
+                message = "Excellent! You have a strong understanding of clustering and K-Means algorithm.";
+                details = "You demonstrated mastery of key clustering concepts, K-Means algorithm steps, and their applications in pattern recognition.";
+            } else if (score >= 14) {
+                message = "Good job! You have a solid grasp of clustering fundamentals.";
+                details = "You have a good understanding of clustering concepts and the K-Means algorithm. Review the areas you missed to strengthen your knowledge further.";
+            } else if (score >= 10) {
+                message = "Not bad! Review the summary and try again to improve your score.";
+                details = "You have a basic understanding but need to review some key concepts. Focus on the K-Means algorithm steps, clustering challenges, and applications.";
+            } else {
+                message = "Keep studying! Review the lecture materials and try the quiz again.";
+                details = "You should review the lecture materials more thoroughly. Pay special attention to the fundamental concepts of clustering, K-Means algorithm, and the medicine example.";
+            }
+            resultsMessage.textContent = message;
+            performanceDetails.textContent = details;
+        }
+
+        // Restart the quiz
+        function restartQuiz() {
+            currentQuestion = 0;
+            score = 0;
+            userAnswers.fill(null);
+            quizCompleted = false;
+            
+            questionContainer.style.display = 'block';
+            resultsContainer.style.display = 'none';
+            scoreValue.textContent = '0';
+            
+            showQuestion();
+            updateNavigationButtons();
+            updateProgressBar();
+        }
+
+        // Initialize the quiz when the page loads
+        window.addEventListener('DOMContentLoaded', initQuiz);
+    </script>
+</body>
+</html>
